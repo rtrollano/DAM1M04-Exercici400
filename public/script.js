@@ -1,79 +1,84 @@
-"use strict"
+const puzzle = document.getElementById("puzzle");
+const spanMovimientos = document.getElementById("movimientos");
+const resetBtn = document.getElementById("reset");
+const tamaño = 100;
 
-const midaCasella = 100
-const numFiles = 3
-const numColumnes = 3
+// imágenes 0..7 y null = vacío
+const piezasImg = [
+  "img/sonic1.jpg",
+  "img/sonic2.jpg",
+  "img/sonic3.jpg",
+  "img/sonic4.jpg",
+  "img/sonic5.jpg",
+  "img/sonic6.jpg",
+  "img/sonic7.jpg",
+  "img/sonic8.jpg",
+  null
+];
 
-let posicioActual = {
-  fila: 0,
-  columna: 0
+let tauler = [];
+let movimientos = 0;
+
+function init(){
+  movimientos=0;
+  spanMovimientos.textContent = movimientos;
+
+  // tauler inicial 0..8
+  tauler = [0,1,2,3,4,5,6,7,8];
+
+  // shuffle sencillo
+  tauler.sort(()=>Math.random()-0.5);
+
+  pintar();
 }
 
-function init() {
+function pintar(){
+  puzzle.innerHTML="";
+  for(let i=0;i<9;i++){
+    const div = document.createElement("div");
+    div.classList.add("casilla");
 
-  // Definir els valors de les variables CSS
-  const refCSSRoot = document.documentElement
-  refCSSRoot.style.setProperty("--mida", midaCasella + "px")
-  refCSSRoot.style.setProperty("--files", numFiles)
-  refCSSRoot.style.setProperty("--columnes", numColumnes)
+    const val = tauler[i];
 
-  // Obtenir referència al tauler on es col·locaran les caselles
-  const refTauler = document.getElementById("tauler")
-
-  // Afegir caselles al tauler
-  for (let fila = 0; fila < numFiles; fila++) {
-    for (let columna = 0; columna < numColumnes; columna++) {
-
-      const refCasella = document.createElement("div")
-      refCasella.classList.add("casella")
-      refCasella.addEventListener("click", () => mouFitxa(fila, columna))
-      refCasella.textContent = `${fila * numColumnes + columna}`
-      refCasella.style.left = `${columna * midaCasella}px`
-      refCasella.style.top = `${fila * midaCasella}px`
-      refTauler.appendChild(refCasella)
-      
+    if(val===8) div.classList.add("buit");
+    else{
+      const img = document.createElement("img");
+      img.src = piezasImg[val];
+      div.appendChild(img);
     }
+
+    const fila = Math.floor(i/3);
+    const col = i%3;
+
+    div.style.transform = `translate(${col*tamaño}px, ${fila*tamaño}px)`;
+    div.addEventListener("click", ()=>clicCasilla(i));
+    puzzle.appendChild(div);
   }
-
-  // Crear la fitxa blava que es mourà pel tauler
-  var refFitxa = document.createElement("div")
-  refFitxa.setAttribute("id", "fitxaBlava")
-
-  // Afegir la fitxa blava al tauler
-  refTauler.appendChild(refFitxa)
-
-  // Afegir event al botó de reset
-  const refReset = document.getElementById("btnReinici")
-  refReset.addEventListener("click", reinicia)
-
-  reinicia()
 }
 
-function mouFitxa(fila, columna) {
+function clicCasilla(i){
+  const fila = Math.floor(i/3);
+  const col = i%3;
 
-  // Actualitzar les dades del joc
-  posicioActual.fila = fila
-  posicioActual.columna = columna
+  const vacioIndex = tauler.indexOf(8);
+  const filaV = Math.floor(vacioIndex/3);
+  const colV = vacioIndex%3;
 
-  // Mostrar canvis a la web
-  actualitzaDOM()
+  if((fila===filaV && Math.abs(col-colV)===1) ||
+     (col===colV && Math.abs(fila-filaV)===1)){
+
+    [tauler[i], tauler[vacioIndex]] = [tauler[vacioIndex], tauler[i]];
+    movimientos++;
+    spanMovimientos.textContent = movimientos;
+    pintar();
+
+    // comprobar si está resuelto
+    let resuelto=true;
+    for(let j=0;j<9;j++) if(tauler[j]!==j) resuelto=false;
+    if(resuelto) setTimeout(()=>alert(`¡Puzzle resuelto en ${movimientos} movimientos!`),100);
+  }
 }
 
-function actualitzaDOM() {
+resetBtn.addEventListener("click", init);
 
-  // Calcular la posició en píxels a partir de la fila i columna
-  const posicioX = posicioActual.columna * midaCasella
-  const posicioY = posicioActual.fila * midaCasella
-
-  // Aplicar la transformació CSS per moure la fitxa
-  const refFitxa = document.getElementById("fitxaBlava")
-  refFitxa.style.transform = `translate(${posicioX}px, ${posicioY}px)`
-  
-  // Actualitzar informació de la posició
-  const refInfo = document.getElementById("info")
-  refInfo.textContent = `Fila: ${posicioActual.fila}, Columna: ${posicioActual.columna}`
-}
-
-function reinicia() {
-  mouFitxa(1, 1)
-}
+init();
